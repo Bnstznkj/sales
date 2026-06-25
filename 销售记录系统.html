@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>销售记录系统</title>
+<style>
+:root {
+  --primary: #4f6ef7;
+  --primary-light: #eef1ff;
+  --bg: #f5f6fa;
+  --card: #fff;
+  --text: #2c3e50;
+  --text-light: #7f8c9b;
+  --border: #e8ecf1;
+  --danger: #e74c3c;
+  --success: #27ae60;
+  --radius: 12px;
+  --shadow: 0 2px 12px rgba(0,0,0,.06);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+/* 登录 */
+.login-wrap { display:flex; align-items:center; justify-content:center; min-height:100vh; }
+.login-card { background:var(--card); padding:48px 40px; border-radius:var(--radius); box-shadow:var(--shadow); width:380px; }
+.login-card h1 { text-align:center; font-size:22px; margin-bottom:8px; }
+.login-card .sub { text-align:center; color:var(--text-light); margin-bottom:32px; font-size:13px; }
+.login-card input { width:100%; padding:12px 16px; border:1px solid var(--border); border-radius:8px; font-size:15px; margin-bottom:14px; outline:none; }
+.login-card input:focus { border-color:var(--primary); }
+.login-card button { width:100%; padding:12px; background:var(--primary); color:#fff; border:none; border-radius:8px; font-size:16px; cursor:pointer; }
+.login-card .err { color:var(--danger); font-size:13px; text-align:center; margin-top:8px; }
+
+/* 主布局 */
+.app { display:none; }
+.app.show { display:flex; height:100vh; }
+.sidebar { width:200px; background:var(--card); border-right:1px solid var(--border); padding:20px 0; display:flex; flex-direction:column; }
+.sidebar .logo { padding:0 20px 20px; font-size:18px; font-weight:700; color:var(--primary); border-bottom:1px solid var(--border); margin-bottom:12px; }
+.sidebar .nav { flex:1; }
+.sidebar .nav a { display:block; padding:12px 20px; font-size:14px; color:var(--text); text-decoration:none; cursor:pointer; }
+.sidebar .nav a:hover, .sidebar .nav a.active { background:var(--primary-light); color:var(--primary); }
+.sidebar .user-info { padding:16px 20px; border-top:1px solid var(--border); font-size:13px; color:var(--text-light); }
+.sidebar .user-info button { margin-top:8px; font-size:12px; background:none; border:1px solid var(--border); border-radius:6px; padding:4px 12px; cursor:pointer; }
+
+.main { flex:1; display:flex; flex-direction:column; overflow:hidden; }
+.page { display:none; flex:1; flex-direction:column; overflow:auto; }
+.page.active { display:flex; }
+.page-header { padding:24px 32px 16px; }
+.page-header h2 { font-size:20px; }
+
+.card { background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); padding:24px; margin:0 32px 20px; }
+
+.form-row { display:flex; gap:16px; flex-wrap:wrap; margin-bottom:16px; }
+.form-group { display:flex; flex-direction:column; }
+.form-group label { font-size:13px; color:var(--text-light); margin-bottom:4px; }
+.form-group input, .form-group select, .form-group textarea { padding:10px 14px; border:1px solid var(--border); border-radius:8px; font-size:14px; outline:none; min-width:160px; }
+.form-group input:focus, .form-group select:focus { border-color:var(--primary); }
+.btn { padding:10px 24px; border:none; border-radius:8px; font-size:14px; cursor:pointer; }
+.btn-primary { background:var(--primary); color:#fff; }
+.btn-outline { background:none; border:1px solid var(--border); }
+.btn-danger { background:var(--danger); color:#fff; }
+.btn-sm { padding:6px 14px; font-size:12px; }
+.btn-xs { padding:3px 10px; font-size:11px; border-radius:4px; }
+
+table { width:100%; border-collapse:collapse; font-size:14px; }
+th { background:var(--primary-light); padding:10px 14px; text-align:left; font-weight:600; font-size:13px; }
+td { padding:10px 14px; border-bottom:1px solid var(--border); }
+tr:hover td { background:#fafbfc; }
+
+.stats { display:flex; gap:16px; margin-bottom:16px; flex-wrap:wrap; }
+.stat-card { background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); padding:20px 24px; flex:1; min-width:160px; }
+.stat-card .value { font-size:28px; font-weight:700; color:var(--primary); }
+.stat-card .label { font-size:13px; color:var(--text-light); margin-top:4px; }
+
+.filters { display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; margin-bottom:16px; }
+
+.mgmt-list { display:flex; gap:24px; flex-wrap:wrap; }
+.mgmt-list > div { flex:1; min-width:280px; }
+.mgmt-list h3 { margin-bottom:12px; font-size:16px; }
+.mgmt-item { display:flex; align-items:center; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--border); font-size:14px; }
+
+/* 多选复选框组 */
+.check-group { display:flex; flex-wrap:wrap; gap:8px; max-height:120px; overflow-y:auto; padding:4px 0; }
+.check-group label { display:flex; align-items:center; gap:4px; font-size:13px; cursor:pointer; }
+
+.toast { position:fixed; top:20px; right:20px; background:var(--success); color:#fff; padding:12px 24px; border-radius:8px; font-size:14px; z-index:9999; display:none; }
+.toast.show { display:block; }
+</style>
+</head>
+<body>
+
+<!-- 登录 -->
+<div class="login-wrap" id="loginWrap">
+  <div class="login-card">
+    <h1>销售记录系统</h1>
+    <div class="sub">公司内部使用</div>
+    <input id="loginUser" placeholder="用户名" autocomplete="off">
+    <input id="loginPass" type="password" placeholder="密码">
+    <button onclick="doLogin()">登 录</button>
+    <div class="err" id="loginErr"></div>
+  </div>
+</div>
+
+<!-- 主界面 -->
+<div class="app" id="app">
+  <div class="sidebar">
+    <div class="logo">销售记录</div>
+    <div class="nav">
+      <a class="active" data-page="page-record" onclick="switchPage('page-record')">录入销售</a>
+      <a data-page="page-list" onclick="switchPage('page-list')">销售记录</a>
+      <a data-page="page-summary" onclick="switchPage('page-summary')">汇总统计</a>
+      <a data-page="page-mgmt" onclick="switchPage('page-mgmt')">后台管理</a>
+    </div>
+    <div class="user-info">
+      <div id="currentUser"></div>
+      <div id="currentUserStores" style="font-size:11px;color:var(--primary);margin-top:2px"></div>
+      <button onclick="doLogout()">退出登录</button>
+    </div>
+  </div>
+
+  <div class="main">
+    <!-- 录入 -->
+    <div class="page active" id="page-record">
+      <div class="page-header"><h2>录入销售</h2></div>
+      <div class="card">
+        <div class="form-row">
+          <div class="form-group"><label>门店</label><select id="recordStore"></select></div>
+          <div class="form-group"><label>型号</label><select id="recordModel"></select></div>
+          <div class="form-group"><label>数量</label><input type="number" id="recordQty" value="1" min="1"></div>
+          <div class="form-group"><label>单价</label><input type="number" id="recordPrice" step="0.01" placeholder="元"></div>
+          <div class="form-group"><label>日期</label><input type="date" id="recordDate"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>SN码</label><input id="recordSN" placeholder="可选"></div>
+          <div class="form-group"><label>顾客电话</label><input id="recordPhone" placeholder="可选"></div>
+          <div class="form-group"><label>赠品</label><input id="recordGift" placeholder="可选"></div>
+          <div class="form-group"><label>收款渠道</label><select id="recordPayMethod"></select></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group" style="flex:1"><label>备注</label><input id="recordNote" placeholder="可选" style="min-width:300px"></div>
+        </div>
+        <button class="btn btn-primary" onclick="submitRecord()">提交记录</button>
+      </div>
+    </div>
+
+    <!-- 记录列表 -->
+    <div class="page" id="page-list">
+      <div class="page-header"><h2>销售记录</h2></div>
+      <div class="card">
+        <div class="filters">
+          <div class="form-group"><label>门店</label><select id="filterStore"><option value="">全部</option></select></div>
+          <div class="form-group"><label>开始日期</label><input type="date" id="filterStart"></div>
+          <div class="form-group"><label>结束日期</label><input type="date" id="filterEnd"></div>
+          <button class="btn btn-primary btn-sm" onclick="renderList()" style="margin-bottom:4px">查询</button>
+          <button class="btn btn-outline btn-sm" onclick="exportData()" style="margin-bottom:4px">导出 CSV</button>
+        </div>
+        <div id="listTable" style="overflow-x:auto"></div>
+      </div>
+    </div>
+
+    <!-- 汇总 -->
+    <div class="page" id="page-summary">
+      <div class="page-header"><h2>汇总统计</h2></div>
+      <div class="card" style="margin-bottom:0">
+        <div class="filters">
+          <div class="form-group"><label>开始日期</label><input type="date" id="summaryStart"></div>
+          <div class="form-group"><label>结束日期</label><input type="date" id="summaryEnd"></div>
+          <button class="btn btn-primary btn-sm" onclick="renderSummary()" style="margin-bottom:4px">统计</button>
+        </div>
+        <div id="summaryStats"></div>
+        <div id="summaryTables" style="margin-top:20px"></div>
+      </div>
+    </div>
+
+    <!-- 后台管理 -->
+    <div class="page" id="page-mgmt">
+      <div class="page-header"><h2>后台管理</h2></div>
+      <div class="card">
+        <div class="mgmt-list">
+          <div>
+            <h3>门店管理</h3>
+            <div class="form-row" style="margin-bottom:8px">
+              <input id="newStore" placeholder="门店名称" style="padding:8px 12px;border:1px solid var(--border);border-radius:6px;font-size:14px;width:160px">
+              <button class="btn btn-primary btn-sm" onclick="addStore()">添加</button>
+            </div>
+            <div id="storeList"></div>
+          </div>
+          <div>
+            <h3>型号管理</h3>
+            <div class="form-row" style="margin-bottom:8px">
+              <input id="newModel" placeholder="型号名称" style="padding:8px 12px;border:1px solid var(--border);border-radius:6px;font-size:14px;width:160px">
+              <button class="btn btn-primary btn-sm" onclick="addModel()">添加</button>
+            </div>
+            <div id="modelList"></div>
+          </div>
+          <div>
+            <h3>收款渠道管理</h3>
+            <div class="form-row" style="margin-bottom:8px">
+              <input id="newPayMethod" placeholder="渠道名称" style="padding:8px 12px;border:1px solid var(--border);border-radius:6px;font-size:14px;width:160px">
+              <button class="btn btn-primary btn-sm" onclick="addPayMethod()">添加</button>
+            </div>
+            <div id="payMethodList"></div>
+          </div>
+        </div>
+        <div class="mgmt-list" style="margin-top:24px">
+          <div style="min-width:340px">
+            <h3>用户管理</h3>
+            <div class="form-row" style="margin-bottom:8px;align-items:flex-end">
+              <input id="newUsername" placeholder="用户名" style="padding:8px 12px;border:1px solid var(--border);border-radius:6px;font-size:14px;width:100px">
+              <input id="newUserPass" type="password" placeholder="密码" style="padding:8px 12px;border:1px solid var(--border);border-radius:6px;font-size:14px;width:100px">
+              <button class="btn btn-primary btn-sm" onclick="addUser()">添加</button>
+            </div>
+            <div style="margin-bottom:8px;font-size:13px;color:var(--text-light)">分配店铺（可多选）：</div>
+            <div class="check-group" id="newUserStores"></div>
+            <div id="userList" style="margin-top:12px"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ========== 数据存储 ==========
+const LS = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch(e) { return null; } },
+  set(k, v) { localStorage.setItem(k, JSON.stringify(v)); }
+};
+
+// 初始化
+function initData() {
+  if (!LS.get('users')) LS.set('users', [{ username: 'admin', password: 'admin123', stores: [] }]);
+  if (!LS.get('stores')) LS.set('stores', ['旗舰店', '一店', '二店', '三店']);
+  if (!LS.get('models')) LS.set('models', ['A-100', 'B-200', 'C-300', 'D-400']);
+  if (!LS.get('payMethods')) LS.set('payMethods', ['现金', '微信', '支付宝', '银行卡', '其他']);
+  if (!LS.get('records')) LS.set('records', []);
+}
+initData();
+
+// 当前登录用户
+function getCurrentUser() {
+  const u = sessionStorage.getItem('currentUser');
+  const users = LS.get('users');
+  return users.find(x => x.username === u) || null;
+}
+
+// admin 可见所有店铺，普通用户只看分配的店铺
+function getUserStores() {
+  const user = getCurrentUser();
+  if (!user) return [];
+  if (user.username === 'admin') return LS.get('stores');
+  return (user.stores || []).filter(s => LS.get('stores').includes(s));
+}
+
+// 按用户店铺过滤记录
+function filterByUserStores(records) {
+  const user = getCurrentUser();
+  if (!user || user.username === 'admin') return records;
+  const allowed = getUserStores();
+  return records.filter(r => allowed.includes(r.store));
+}
+
+// ========== 登录 ==========
+function doLogin() {
+  const u = document.getElementById('loginUser').value.trim();
+  const p = document.getElementById('loginPass').value.trim();
+  const users = LS.get('users');
+  const found = users.find(x => x.username === u && x.password === p);
+  if (!found) {
+    document.getElementById('loginErr').textContent = '用户名或密码错误';
+    return;
+  }
+  sessionStorage.setItem('currentUser', u);
+  document.getElementById('loginWrap').style.display = 'none';
+  document.getElementById('app').classList.add('show');
+  document.getElementById('currentUser').textContent = u;
+  const stores = (found.username === 'admin') ? '全部店铺' : (found.stores || []).join('，') || '未分配';
+  document.getElementById('currentUserStores').textContent = '可看：' + stores;
+  refreshAll();
+}
+
+function doLogout() {
+  sessionStorage.removeItem('currentUser');
+  document.getElementById('app').classList.remove('show');
+  document.getElementById('loginWrap').style.display = 'flex';
+  document.getElementById('loginUser').value = '';
+  document.getElementById('loginPass').value = '';
+}
+
+(function checkAuth() {
+  if (sessionStorage.getItem('currentUser')) {
+    document.getElementById('loginWrap').style.display = 'none';
+    document.getElementById('app').classList.add('show');
+    const user = getCurrentUser();
+    if (user) {
+      document.getElementById('currentUser').textContent = user.username;
+      const stores = (user.username === 'admin') ? '全部店铺' : (user.stores || []).join('，') || '未分配';
+      document.getElementById('currentUserStores').textContent = '可看：' + stores;
+    }
+    refreshAll();
+  }
+})();
+
+// ========== 页面切换 ==========
+function switchPage(pageId) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.sidebar .nav a').forEach(a => a.classList.remove('active'));
+  document.getElementById(pageId).classList.add('active');
+  document.querySelector(`[data-page="${pageId}"]`).classList.add('active');
+  if (pageId === 'page-list') renderList();
+  if (pageId === 'page-summary') renderSummary();
+  if (pageId === 'page-mgmt') renderMgmt();
+}
+
+// ========== 下拉刷新 ==========
+function refreshSelects() {
+  const stores = getUserStores();
+  const models = LS.get('models');
+  const payMethods = LS.get('payMethods');
+
+  // 录入-门店（仅显示用户有权限的店铺）
+  const selStore = document.getElementById('recordStore');
+  selStore.innerHTML = stores.map(s => `<option value="${s}">${s}</option>`).join('');
+
+  // 筛选-门店
+  const selFilter = document.getElementById('filterStore');
+  selFilter.innerHTML = '<option value="">全部</option>' + stores.map(s => `<option value="${s}">${s}</option>`).join('');
+
+  // 型号
+  document.getElementById('recordModel').innerHTML = models.map(m => `<option value="${m}">${m}</option>`).join('');
+
+  // 收款渠道
+  document.getElementById('recordPayMethod').innerHTML = '<option value="">请选择</option>' + payMethods.map(m => `<option value="${m}">${m}</option>`).join('');
+
+  document.getElementById('recordDate').value = new Date().toISOString().slice(0, 10);
+}
+
+function refreshAll() {
+  refreshSelects();
+  renderList();
+  renderSummary();
+  renderMgmt();
+}
+
+// ========== 录入 ==========
+function submitRecord() {
+  const store = document.getElementById('recordStore').value;
+  const model = document.getElementById('recordModel').value;
+  const qty = parseInt(document.getElementById('recordQty').value) || 0;
+  const price = parseFloat(document.getElementById('recordPrice').value) || 0;
+  const date = document.getElementById('recordDate').value;
+  const sn = document.getElementById('recordSN').value.trim();
+  const phone = document.getElementById('recordPhone').value.trim();
+  const gift = document.getElementById('recordGift').value.trim();
+  const payMethod = document.getElementById('recordPayMethod').value;
+  const note = document.getElementById('recordNote').value.trim();
+  if (!store || !model || qty <= 0 || price <= 0 || !date) {
+    return toast('请填写完整信息');
+  }
+  // 校验门店权限
+  const allowed = getUserStores();
+  if (!allowed.includes(store)) return toast('无权向该门店录入');
+
+  const records = LS.get('records');
+  records.push({
+    id: Date.now(),
+    store, model, qty, price,
+    amount: +(qty * price).toFixed(2),
+    date, sn, phone, gift, payMethod, note,
+    user: sessionStorage.getItem('currentUser'),
+    createdAt: new Date().toISOString()
+  });
+  LS.set('records', records);
+  document.getElementById('recordQty').value = 1;
+  document.getElementById('recordPrice').value = '';
+  document.getElementById('recordSN').value = '';
+  document.getElementById('recordPhone').value = '';
+  document.getElementById('recordGift').value = '';
+  document.getElementById('recordPayMethod').value = '';
+  document.getElementById('recordNote').value = '';
+  toast('录入成功');
+  renderList();
+}
+
+// ========== 列表 ==========
+function renderList() {
+  const store = document.getElementById('filterStore').value;
+  const start = document.getElementById('filterStart').value;
+  const end = document.getElementById('filterEnd').value;
+  let records = filterByUserStores(LS.get('records'));
+  if (store) records = records.filter(r => r.store === store);
+  if (start) records = records.filter(r => r.date >= start);
+  if (end) records = records.filter(r => r.date <= end);
+  records.sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+
+  const el = document.getElementById('listTable');
+  if (!records.length) {
+    el.innerHTML = '<p style="color:var(--text-light);padding:20px 0">暂无记录</p>';
+    return;
+  }
+  el.innerHTML = `<table>
+    <thead><tr><th>日期</th><th>门店</th><th>型号</th><th>数量</th><th>单价</th><th>金额</th><th>SN码</th><th>顾客电话</th><th>赠品</th><th>收款渠道</th><th>备注</th><th>录入人</th><th>操作</th></tr></thead>
+    <tbody>${records.map(r => `
+      <tr>
+        <td>${r.date}</td>
+        <td>${r.store}</td>
+        <td>${r.model}</td>
+        <td>${r.qty}</td>
+        <td>¥${r.price.toFixed(2)}</td>
+        <td>¥${r.amount.toFixed(2)}</td>
+        <td>${r.sn || '-'}</td>
+        <td>${r.phone || '-'}</td>
+        <td>${r.gift || '-'}</td>
+        <td>${r.payMethod || '-'}</td>
+        <td>${r.note || '-'}</td>
+        <td>${r.user}</td>
+        <td><button class="btn btn-danger btn-xs" onclick="deleteRecord(${r.id})">删除</button></td>
+      </tr>`).join('')}
+    </tbody></table>`;
+}
+
+// ========== 汇总 ==========
+function renderSummary() {
+  const start = document.getElementById('summaryStart').value;
+  const end = document.getElementById('summaryEnd').value;
+  let records = filterByUserStores(LS.get('records'));
+  if (start) records = records.filter(r => r.date >= start);
+  if (end) records = records.filter(r => r.date <= end);
+
+  const totalAmount = records.reduce((s, r) => s + r.amount, 0);
+  const totalQty = records.reduce((s, r) => s + r.qty, 0);
+  const totalRecords = records.length;
+
+  document.getElementById('summaryStats').innerHTML = `
+    <div class="stats">
+      <div class="stat-card"><div class="value">${totalRecords}</div><div class="label">总记录数</div></div>
+      <div class="stat-card"><div class="value">${totalQty}</div><div class="label">总销量（件）</div></div>
+      <div class="stat-card"><div class="value">¥${totalAmount.toFixed(2)}</div><div class="label">总金额</div></div>
+    </div>`;
+
+  const byStore = {};
+  records.forEach(r => {
+    if (!byStore[r.store]) byStore[r.store] = { qty: 0, amount: 0 };
+    byStore[r.store].qty += r.qty;
+    byStore[r.store].amount += r.amount;
+  });
+  const byModel = {};
+  records.forEach(r => {
+    if (!byModel[r.model]) byModel[r.model] = { qty: 0, amount: 0 };
+    byModel[r.model].qty += r.qty;
+    byModel[r.model].amount += r.amount;
+  });
+
+  let html = '<div style="display:flex;gap:24px;flex-wrap:wrap">';
+  html += '<div style="flex:1;min-width:300px"><h4 style="margin-bottom:8px">按门店汇总</h4><table><thead><tr><th>门店</th><th>销量</th><th>金额</th></tr></thead><tbody>';
+  html += Object.entries(byStore).sort((a,b) => b[1].amount - a[1].amount).map(([k,v]) => `<tr><td>${k}</td><td>${v.qty}</td><td>¥${v.amount.toFixed(2)}</td></tr>`).join('');
+  html += '</tbody></table></div>';
+  html += '<div style="flex:1;min-width:300px"><h4 style="margin-bottom:8px">按型号汇总</h4><table><thead><tr><th>型号</th><th>销量</th><th>金额</th></tr></thead><tbody>';
+  html += Object.entries(byModel).sort((a,b) => b[1].amount - a[1].amount).map(([k,v]) => `<tr><td>${k}</td><td>${v.qty}</td><td>¥${v.amount.toFixed(2)}</td></tr>`).join('');
+  html += '</tbody></table></div></div>';
+  document.getElementById('summaryTables').innerHTML = html;
+}
+
+// ========== 导出 ==========
+function exportData() {
+  const store = document.getElementById('filterStore').value;
+  const start = document.getElementById('filterStart').value;
+  const end = document.getElementById('filterEnd').value;
+  let records = filterByUserStores(LS.get('records'));
+  if (store) records = records.filter(r => r.store === store);
+  if (start) records = records.filter(r => r.date >= start);
+  if (end) records = records.filter(r => r.date <= end);
+  records.sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+
+  const BOM = '\uFEFF';
+  const headers = ['日期', '门店', '型号', '数量', '单价', '金额', 'SN码', '顾客电话', '赠品', '收款渠道', '备注', '录入人'];
+  const rows = records.map(r => [r.date, r.store, r.model, r.qty, r.price.toFixed(2), r.amount.toFixed(2), r.sn || '', r.phone || '', r.gift || '', r.payMethod || '', r.note || '', r.user]);
+  const csv = BOM + headers.join(',') + '\n' + rows.map(r => r.map(c => `"${c}"`).join(',')).join('\n');
+
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `销售记录_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('导出成功');
+}
+
+// ========== 删除 ==========
+function deleteRecord(id) {
+  if (!confirm('确定删除这条记录？')) return;
+  const records = LS.get('records');
+  LS.set('records', records.filter(r => r.id !== id));
+  renderList();
+  renderSummary();
+  toast('已删除');
+}
+
+// ========== 门店管理 ==========
+function addStore() {
+  const v = document.getElementById('newStore').value.trim();
+  if (!v) return toast('请输入门店名称');
+  const stores = LS.get('stores');
+  if (stores.includes(v)) return toast('门店已存在');
+  stores.push(v);
+  LS.set('stores', stores);
+  document.getElementById('newStore').value = '';
+  refreshAll();
+  toast('添加成功');
+}
+function removeStore(name) {
+  if (!confirm(`确定删除门店"${name}"？`)) return;
+  const stores = LS.get('stores');
+  LS.set('stores', stores.filter(s => s !== name));
+  // 清理用户分配中已删除门店
+  const users = LS.get('users');
+  users.forEach(u => { if (u.stores) u.stores = u.stores.filter(s => s !== name); });
+  LS.set('users', users);
+  refreshAll();
+  toast('已删除');
+}
+function renderStoreList() {
+  const stores = LS.get('stores');
+  document.getElementById('storeList').innerHTML = stores.map(s =>
+    `<div class="mgmt-item"><span>${s}</span><button class="btn btn-danger btn-xs" onclick="removeStore('${s}')">删除</button></div>`
+  ).join('');
+}
+
+// ========== 型号管理 ==========
+function addModel() {
+  const v = document.getElementById('newModel').value.trim();
+  if (!v) return toast('请输入型号');
+  const models = LS.get('models');
+  if (models.includes(v)) return toast('型号已存在');
+  models.push(v);
+  LS.set('models', models);
+  document.getElementById('newModel').value = '';
+  refreshAll();
+  toast('添加成功');
+}
+function removeModel(name) {
+  if (!confirm(`确定删除型号"${name}"？`)) return;
+  const models = LS.get('models');
+  LS.set('models', models.filter(m => m !== name));
+  refreshAll();
+  toast('已删除');
+}
+function renderModelList() {
+  const models = LS.get('models');
+  document.getElementById('modelList').innerHTML = models.map(m =>
+    `<div class="mgmt-item"><span>${m}</span><button class="btn btn-danger btn-xs" onclick="removeModel('${m}')">删除</button></div>`
+  ).join('');
+}
+
+// ========== 收款渠道管理 ==========
+function addPayMethod() {
+  const v = document.getElementById('newPayMethod').value.trim();
+  if (!v) return toast('请输入渠道名称');
+  const payMethods = LS.get('payMethods');
+  if (payMethods.includes(v)) return toast('渠道已存在');
+  payMethods.push(v);
+  LS.set('payMethods', payMethods);
+  document.getElementById('newPayMethod').value = '';
+  refreshAll();
+  toast('添加成功');
+}
+function removePayMethod(name) {
+  if (!confirm(`确定删除收款渠道"${name}"？`)) return;
+  const payMethods = LS.get('payMethods');
+  LS.set('payMethods', payMethods.filter(m => m !== name));
+  refreshAll();
+  toast('已删除');
+}
+function renderPayMethodList() {
+  const payMethods = LS.get('payMethods');
+  document.getElementById('payMethodList').innerHTML = payMethods.map(m =>
+    `<div class="mgmt-item"><span>${m}</span><button class="btn btn-danger btn-xs" onclick="removePayMethod('${m}')">删除</button></div>`
+  ).join('');
+}
+
+// ========== 用户管理 ==========
+// 渲染新建用户时的店铺复选框
+function renderNewUserStoreChecks() {
+  const stores = LS.get('stores');
+  document.getElementById('newUserStores').innerHTML = stores.map((s, i) =>
+    `<label><input type="checkbox" value="${s}" ${i===0?'checked':''}> ${s}</label>`
+  ).join('');
+}
+
+function addUser() {
+  const u = document.getElementById('newUsername').value.trim();
+  const p = document.getElementById('newUserPass').value.trim();
+  if (!u || !p) return toast('请填写用户名和密码');
+  const users = LS.get('users');
+  if (users.find(x => x.username === u)) return toast('用户已存在');
+  const checks = document.querySelectorAll('#newUserStores input[type=checkbox]:checked');
+  const stores = Array.from(checks).map(c => c.value);
+  users.push({ username: u, password: p, stores });
+  LS.set('users', users);
+  document.getElementById('newUsername').value = '';
+  document.getElementById('newUserPass').value = '';
+  renderNewUserStoreChecks();
+  renderUserList();
+  toast('添加成功');
+}
+function removeUser(username) {
+  if (username === 'admin') return toast('管理员不可删除');
+  if (!confirm(`确定删除用户"${username}"？`)) return;
+  const users = LS.get('users');
+  LS.set('users', users.filter(u => u.username !== username));
+  renderUserList();
+  toast('已删除');
+}
+function renderUserList() {
+  const users = LS.get('users');
+  document.getElementById('userList').innerHTML = users.map(u => {
+    const storeNames = (u.username === 'admin') ? '全部店铺' : ((u.stores || []).join('，') || '未分配');
+    return `<div class="mgmt-item"><span>${u.username} <span style="color:var(--text-light);font-size:12px">（${storeNames}）</span></span><button class="btn btn-danger btn-xs" onclick="removeUser('${u.username}')" ${u.username==='admin'?'disabled':''}>删除</button></div>`;
+  }).join('');
+}
+
+function renderMgmt() {
+  renderStoreList();
+  renderModelList();
+  renderPayMethodList();
+  renderNewUserStoreChecks();
+  renderUserList();
+}
+
+// ========== 提示 ==========
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 1800);
+}
+</script>
+</body>
+</html>
